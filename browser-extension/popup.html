@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>XR Console 额度桥接</title>
+  <style>
+    body {
+      width: 280px;
+      margin: 0;
+      padding: 12px;
+      background: #0a0a0a;
+      color: #f0f0ec;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      font-size: 12px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff5c00;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      color: #8e8e88;
+      margin-bottom: 4px;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      background: #181818;
+      border: 1px solid #323230;
+      border-radius: 4px;
+      color: #f0f0ec;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    button {
+      padding: 6px 8px;
+      background: #181818;
+      border: 1px solid #323230;
+      border-radius: 4px;
+      color: #f0f0ec;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      border-color: #ff5c00;
+      color: #ff5c00;
+    }
+    .status {
+      font-size: 11px;
+      color: #8e8e88;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <span class="led"></span>
+    <span>XR Console 额度桥接</span>
+  </div>
+  <label for="xr-url">XR Console 地址</label>
+  <input id="xr-url" type="text" placeholder="http://127.0.0.1:3847">
+  <div class="row">
+    <button id="btn-save">保存地址</button>
+    <button id="btn-sync" class="primary">立即同步</button>
+  </div>
+  <div class="row">
+    <button id="btn-open-usage" style="grid-column: 1 / -1;">打开 gemini.google.com/usage</button>
+  </div>
+  <div id="status" class="status">等待同步...</div>
+  <script src="popup.js"></script>
+</body>
+</html>

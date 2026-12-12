@@ -1,0 +1,13 @@
+{
+  "name": "xr-console",
+  "version": "1.0.0",
+  "description": "iPhone XR 横屏常驻硬件风个人 AI 与群晖 NAS 控制台（零外部依赖、零假数据）",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "push-task": "node scripts/push-task.mjs"
+  }
+}

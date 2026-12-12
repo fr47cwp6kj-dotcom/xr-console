@@ -1,0 +1,18 @@
+{
+  "name": "XR Console",
+  "short_name": "XR Console",
+  "description": "哑光硬件风格个人 AI 与群晖 NAS 控制台",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

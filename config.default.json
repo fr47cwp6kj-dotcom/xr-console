@@ -1,0 +1,74 @@
+{
+  "port": 3847,
+  "synology": {
+    "url": "",
+    "username": "",
+    "insecureTls": true
+  },
+  "nas": {
+    "nasMountPaths": ["/volume1", "/"]
+  },
+  "aiJudge": {
+    "model": "gemini-2.5-flash"
+  },
+  "probes": {
+    "ollamaUrl": "http://127.0.0.1:11434",
+    "comfyuiUrl": "http://127.0.0.1:8188"
+  },
+  "scanDirs": ["~/.gemini"],
+  "monitoredApps": [
+    "gemini",
+    "ollama",
+    "comfyui",
+    "python",
+    "node"
+  ],
+  "subscriptions": [
+    {
+      "id": "gemini-pro",
+      "name": "Gemini AI Pro",
+      "price": "$19.99/月",
+      "cycle": "monthly",
+      "resetDay": 1,
+      "active": true,
+      "note": "手机 App 端主力订阅"
+    }
+  ],
+  "defaultQuotas": [
+    {
+      "provider": "antigravity",
+      "label": "Antigravity"
+    },
+    {
+      "provider": "gemini",
+      "label": "Gemini"
+    }
+  ],
+  "defaultBookmarks": [],
+  "actions": [
+    {
+      "id": "refresh-nas",
+      "label": "刷新群晖",
+      "type": "builtin",
+      "kind": "refresh_telemetry"
+    },
+    {
+      "id": "run-judge",
+      "label": "AI 研判",
+      "type": "builtin",
+      "kind": "run_judge"
+    },
+    {
+      "id": "toggle-pomo",
+      "label": "番茄启停",
+      "type": "builtin",
+      "kind": "toggle_pomodoro"
+    },
+    {
+      "id": "clear-done",
+      "label": "清已结束",
+      "type": "builtin",
+      "kind": "clear_done_tasks"
+    }
+  ]
+}

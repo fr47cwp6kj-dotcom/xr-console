@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>AI 工作台</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app" class="apple-shell">
+    <!-- macOS 风格毛玻璃侧边栏 -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="app-brand">
+          <span class="app-icon" aria-hidden="true"></span>
+          <span class="app-name">AI 工作台</span>
+        </div>
+        <span id="sse-dot" class="status-dot" title="实时连接状态"></span>
+      </div>
+
+      <nav class="side-nav" aria-label="主导航">
+        <button class="nav-item active" data-view="overview">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
+          <span>今日概览</span>
+        </button>
+        <button class="nav-item" data-view="quotas">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.8 1.8" stroke-linecap="round"/></svg>
+          <span>AI 额度</span>
+        </button>
+        <button class="nav-item" data-view="todos">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7"/><path d="M7 10.2l2 2 4-4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>提醒与专注</span>
+        </button>
+        <button class="nav-item" data-view="events">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3" stroke-linecap="round"/></svg>
+          <span>日程倒数</span>
+        </button>
+        <button class="nav-item" data-view="ideas">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4.5h10a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H5A1.5 1.5 0 013.5 14V6A1.5 1.5 0 015 4.5z"/><path d="M6.5 8.5h7M6.5 11.5h4.5" stroke-linecap="round"/></svg>
+          <span>灵感笔记</span>
+        </button>
+        <button class="nav-item" data-view="bookmarks">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3a7 7 0 100 14 7 7 0 000-14z"/><path d="M3.5 10h13M10 3c2 2 2.8 4.4 2.8 7s-.8 5-2.8 7c-2-2-2.8-4.4-2.8-7s.8-5 2.8-7z"/></svg>
+          <span>常用网址</span>
+        </button>
+        <button class="nav-item" data-view="nas">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4" width="13" height="5" rx="1.5"/><rect x="3.5" y="11" width="13" height="5" rx="1.5"/><circle cx="6.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="13.5" r=".8" fill="currentColor"/></svg>
+          <span>群晖与设备</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v1.6M10 15.4V17M3 10h1.6M15.4 10H17M5.1 5.1l1.1 1.1M13.8 13.8l1.1 1.1M14.9 5.1l-1.1 1.1M6.2 13.8l-1.1 1.1" stroke-linecap="round"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div id="sidebar-pinned-wrap" class="sidebar-bottom hidden">
+        <a id="sidebar-pinned-link" class="zhixi-card" href="#" target="_blank" rel="noopener noreferrer">
+          <div>
+            <div id="sidebar-pinned-title" class="zhixi-title"></div>
+            <div id="sidebar-pinned-sub" class="zhixi-sub"></div>
+          </div>
+          <span class="zhixi-arrow">↗</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- 右侧主内容区 -->
+    <div class="main-stage">
+      <!-- 极简毛玻璃顶栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-sidebar" class="circle-btn" title="收起/展开侧边栏">☰</button>
+          <span id="topbar-date" class="topbar-date">---- 年 -- 月 -- 日</span>
+        </div>
+
+        <div class="topbar-right">
+          <span id="clock-hm" class="topbar-clock tabular">00:00</span>
+          <button id="btn-theme" class="pill-btn" title="切换浅色/深色外观">浅色</button>
+          <button id="btn-quick-add" class="pill-btn pill-accent">+ 新建</button>
+        </div>
+      </header>
+
+      <!-- 主滚动舞台 -->
+      <main class="stage-scroll">
+        <!-- 1. 今日概览（Apple 极简 3 卡：一秒看清额度、日程、待办） -->
+        <section id="view-overview" class="view active">
+          <div class="hero-header">
+            <h1 id="greeting-text" class="hero-title">晚上好</h1>
+            <p id="greeting-sub" class="hero-sub">一切井然有序</p>
+          </div>
+
+          <div class="apple-grid">
+            <!-- 卡 1：AI 额度（通栏主角，只显示大号百分比与极细进度条） -->
+            <div class="glass-card span-12 clickable-card" data-jump="quotas">
+              <div class="card-top">
+                <div class="card-heading">AI 额度</div>
+                <span class="text-action">详情 ›</span>
+              </div>
+              <div id="ov-quota-list" class="glance-quota-grid"></div>
+            </div>
+
+            <!-- 卡 2：重要日程与倒数 -->
+            <div class="glass-card span-6">
+              <div class="card-top">
+                <div class="card-heading">近期日程</div>
+                <button class="text-action" data-jump="events">全部 ›</button>
+              </div>
+              <div id="ov-events-list" class="clean-list"></div>
+            </div>
+
+            <!-- 卡 3：今日未完成待办 -->
+            <div class="glass-card span-6">
+              <div class="card-top">
+                <div class="card-heading">今日待办</div>
+                <button class="text-action" data-jump="todos">全部 ›</button>
+              </div>
+              <div id="ov-todo-list" class="clean-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AI 额度页 -->
+        <section id="view-quotas" class="view">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">AI 额度</h1>
+              <p class="page-sub">统一查看 Antigravity、Gemini 及其他自定义 AI 实时余量</p>
+            </div>
+            <div class="action-row">
+              <button id="btn-quotas-calibrate" class="pill-btn">截图识别</button>
+              <button id="btn-quotas-oauth" class="pill-btn">刷新 OAuth</button>
+              <button id="btn-quotas-add" class="pill-btn pill-accent">+ 添加 AI</button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="glass-card">
+              <div class="card-top">
+                <div class="card-heading">已接入模型与账号</div>
+                <button id="btn-quotas-reset" class="text-action">清零 Gemini</button>
+              </div>
+              <div id="full-quota-list" class="apple-quota-list"></div>
+              <div id="quota-detail-card" class="subtle-note"></div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-top">
+                <div class="card-heading">我的订阅</div>
+                <button id="btn-open-sub" class="text-action">+ 添加</button>
+              </div>
+              <div id="subs-list" class="clean-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 提醒与专注页 -->
+        <section id="view-todos" class="view">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">提醒与专注</h1>
+              <p class="page-sub">轻点圆圈完成提醒，右侧可启动番茄专注计时</p>
+            </div>
+            <button id="btn-todos-add" class="pill-btn pill-accent">+ 新提醒</button>
+          </div>
+          <div class="two-col">
+            <div class="glass-card">
+              <form id="ov-todo-form" class="apple-inline-input">
+                <input id="ov-todo-input" type="text" maxlength="120" placeholder="添加新提醒，回车保存…">
+              </form>
+              <div id="full-todo-list" class="clean-list"></div>
+            </div>
+            <div class="glass-card focus-card">
+              <div class="card-top">
+                <div class="card-heading">番茄专注</div>
+                <div class="segmented">
+                  <button class="seg-btn active" data-pomo-mode="focus">25分</button>
+                  <button class="seg-btn" data-pomo-mode="short">5分</button>
+                  <button class="seg-btn" data-pomo-mode="long">15分</button>
+                </div>
+              </div>
+              <div id="pomo-time" class="focus-clock tabular">25:00</div>
+              <div class="focus-actions">
+                <button id="btn-pomo-toggle" class="pill-btn pill-accent pill-lg">开始专注</button>
+                <button id="btn-pomo-reset" class="pill-btn pill-lg">复位</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. 日程与倒数日页 -->
+        <section id="view-events" class="view">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">日程与倒数日</h1>
+              <p class="page-sub">自动按日期排序并计算剩余天数</p>
+            </div>
+            <button id="btn-events-add" class="pill-btn pill-accent">+ 添加日程</button>
+          </div>
+          <div class="glass-card">
+            <div id="full-events-list" class="clean-list"></div>
+          </div>
+        </section>
+
+        <!-- 5. 灵感笔记页 -->
+        <section id="view-ideas" class="view">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">灵感笔记</h1>
+              <p class="page-sub">随手记下想法，轻点状态标签切换进度</p>
+            </div>
+            <button id="btn-ideas-add" class="pill-btn pill-accent">+ 记灵感</button>
+          </div>
+          <div class="glass-card">
+            <form id="page-idea-form" class="apple-inline-input" style="margin-bottom:12px;">
+              <input id="page-idea-input" type="text" maxlength="240" placeholder="写下你的灵感或备忘，按回车保存…">
+            </form>
+            <div id="full-ideas-list" class="clean-list"></div>
+          </div>
+        </section>
+
+        <!-- 6. 常用网址页 -->
+        <section id="view-bookmarks" class="view">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">常用网址</h1>
+              <p class="page-sub">常用站点一键直达，首个收藏会自动置顶在左下角</p>
+            </div>
+            <button id="btn-bookmarks-add" class="pill-btn pill-accent">+ 添加网址</button>
+          </div>
+          <div id="full-bookmarks-grid" class="links-grid"></div>
+        </section>
+
+        <!-- 7. 群晖与设备页 -->
+        <section id="view-nas" class="view">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">群晖与设备</h1>
+              <p class="page-sub" id="nas-page-badge">未连 DSM · 本机</p>
+            </div>
+            <div class="action-row">
+              <button id="btn-nas-refresh" class="pill-btn pill-accent">刷新数据</button>
+              <button id="btn-nas-judge" class="pill-btn">状态研判</button>
+              <button id="btn-nas-clear-done" class="pill-btn">清已结束</button>
+            </div>
+          </div>
+          <div id="nas-page-error" class="alert-banner hidden"></div>
+          <div class="two-col">
+            <div class="glass-card">
+              <div class="card-top">
+                <div class="card-heading">系统与存储卷</div>
+              </div>
+              <div class="metrics-strip">
+                <div class="metric-pill">
+                  <span>CPU</span>
+                  <strong id="nas-cpu-val" class="tabular">--%</strong>
+                </div>
+                <div class="metric-pill">
+                  <span>内存</span>
+                  <strong id="nas-ram-val" class="tabular">--%</strong>
+                </div>
+                <div class="metric-pill">
+                  <span>网络</span>
+                  <strong id="nas-net-val" class="tabular">--</strong>
+                </div>
+              </div>
+              <svg id="cpu-sparkline" class="sparkline" viewBox="0 0 240 42" preserveAspectRatio="none"></svg>
+              <div id="nas-page-volumes" class="apple-quota-list"></div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-top">
+                <div class="card-heading">实时任务与容器</div>
+                <span id="live-count" class="subtle-badge tabular">0 项</span>
+              </div>
+              <div id="live-list" class="clean-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. 设置页 -->
+        <section id="view-settings" class="view">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">设置</h1>
+              <p class="page-sub">密码与密钥仅加密保存于本机 0600 权限文件</p>
+            </div>
+          </div>
+          <form id="settings-form" class="two-col">
+            <div class="glass-card form-stack">
+              <div class="card-heading">群晖 Synology DSM</div>
+              <label class="field">
+                <span>DSM 地址</span>
+                <input id="set-syno-url" type="text" placeholder="http://192.168.1.100:5000">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>监控账号</span>
+                  <input id="set-syno-user" type="text" placeholder="xr_monitor">
+                </label>
+                <label class="field">
+                  <span>密码 <em id="syno-pwd-hint"></em></span>
+                  <input id="set-syno-pwd" type="password" placeholder="留空保持不变">
+                </label>
+              </div>
+              <label class="check-field">
+                <input id="set-syno-tls" type="checkbox" checked>
+                <span>允许 HTTPS 自签名证书 (5001)</span>
+              </label>
+              <div class="action-row">
+                <button id="btn-test-syno" type="button" class="pill-btn">测试连接</button>
+                <button id="btn-clear-syno-pwd" type="button" class="pill-btn">清除密码</button>
+                <span id="syno-test-msg" class="test-msg"></span>
+              </div>
+            </div>
+
+            <div class="glass-card form-stack">
+              <div class="card-heading">AI 密钥与探针</div>
+              <label class="field">
+                <span>GEMINI_API_KEY <em id="gemini-key-hint"></em></span>
+                <input id="set-gemini-key" type="password" placeholder="用于截图识别与状态研判">
+              </label>
+              <label class="field">
+                <span>Gemini OAuth 凭据路径</span>
+                <input id="set-gemini-oauth-path" type="text" placeholder="~/.gemini/oauth_creds.json">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>Ollama 地址</span>
+                  <input id="set-ollama-url" type="text" placeholder="http://127.0.0.1:11434">
+                </label>
+                <label class="field">
+                  <span>ComfyUI 地址</span>
+                  <input id="set-comfy-url" type="text" placeholder="http://127.0.0.1:8188">
+                </label>
+              </div>
+              <label class="field">
+                <span>扫描目录</span>
+                <input id="set-scan-dirs" type="text" placeholder="~/.gemini">
+              </label>
+              <div class="action-row">
+                <button type="submit" class="pill-btn pill-accent">保存设置</button>
+                <button id="btn-clear-gemini-key" type="button" class="pill-btn">清除 Key</button>
+                <span id="settings-save-msg" class="test-msg"></span>
+              </div>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 快捷新建菜单弹窗 -->
+  <div id="modal-quick" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <span>快速新建</span>
+        <button class="text-action" data-close-modal="modal-quick">关闭</button>
+      </div>
+      <div class="quick-menu">
+        <button class="quick-menu-item" data-open-from-quick="modal-todo">新提醒事项</button>
+        <button class="quick-menu-item" data-open-from-quick="modal-event">新日程 / 倒数日</button>
+        <button class="quick-menu-item" data-open-from-quick="modal-idea">新灵感笔记</button>
+        <button class="quick-menu-item" data-open-from-quick="modal-add-quota">添加 / 校准 AI 额度</button>
+        <button class="quick-menu-item" data-open-from-quick="modal-bookmark">添加常用网址</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 各类业务弹窗 -->
+  <div id="modal-todo" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>新提醒事项</span>
+        <button class="text-action" data-close-modal="modal-todo">取消</button>
+      </div>
+      <form id="form-todo" class="modal-body">
+        <input id="input-todo-text" type="text" maxlength="120" placeholder="要提醒什么…" required>
+        <button type="submit" class="pill-btn pill-accent pill-lg">保存</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-calibrate" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>Gemini 额度截图识别 / 校准</span>
+        <button class="text-action" data-close-modal="modal-calibrate">关闭</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>上传额度截图</span>
+          <input id="input-screenshot-file" type="file" accept="image/*">
+        </label>
+        <button id="btn-upload-screenshot" type="button" class="pill-btn pill-accent">识别截图余量</button>
+        <div class="soft-divider"></div>
+        <label class="field">
+          <span>或手动输入（如：还剩 18/30 次 或 65%）</span>
+          <input id="input-calibrate-text" type="text" placeholder="还剩 18/30 次 或 65%">
+        </label>
+        <div class="action-row">
+          <button id="btn-submit-calibrate" type="button" class="pill-btn">保存校准</button>
+          <span id="calibrate-msg" class="test-msg"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-quota" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>添加 / 校准 AI 额度</span>
+        <button class="text-action" data-close-modal="modal-add-quota">取消</button>
+      </div>
+      <form id="form-add-quota" class="modal-body">
+        <div class="field-row">
+          <label class="field">
+            <span>标识（英文）</span>
+            <input id="input-quota-provider" type="text" placeholder="antigravity" required>
+          </label>
+          <label class="field">
+            <span>名称</span>
+            <input id="input-quota-label" type="text" placeholder="Antigravity" required>
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>剩余百分比 (0-100)</span>
+            <input id="input-quota-pct" type="number" min="0" max="100" placeholder="可留空">
+          </label>
+          <label class="field">
+            <span>重置提示</span>
+            <input id="input-quota-reset" type="text" placeholder="例如：5小时后重置">
+          </label>
+        </div>
+        <button type="submit" class="pill-btn pill-accent pill-lg">保存</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-sub" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>添加订阅</span>
+        <button class="text-action" data-close-modal="modal-sub">取消</button>
+      </div>
+      <form id="form-sub" class="modal-body">
+        <label class="field">
+          <span>服务名称</span>
+          <input id="input-sub-name" type="text" placeholder="Claude Pro / ChatGPT Plus" required>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>价格</span>
+            <input id="input-sub-price" type="text" placeholder="$20/月">
+          </label>
+          <label class="field">
+            <span>备注</span>
+            <input id="input-sub-note" type="text" placeholder="可选">
+          </label>
+        </div>
+        <button type="submit" class="pill-btn pill-accent pill-lg">保存</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-bookmark" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>添加常用网址</span>
+        <button class="text-action" data-close-modal="modal-bookmark">取消</button>
+      </div>
+      <form id="form-bookmark" class="modal-body">
+        <label class="field">
+          <span>名称</span>
+          <input id="input-bm-title" type="text" placeholder="例如：群晖后台 / 常用工具" required>
+        </label>
+        <label class="field">
+          <span>网址</span>
+          <input id="input-bm-url" type="text" placeholder="https://example.com" required>
+        </label>
+        <button type="submit" class="pill-btn pill-accent pill-lg">保存</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-event" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>添加日程 / 倒数日</span>
+        <button class="text-action" data-close-modal="modal-event">取消</button>
+      </div>
+      <form id="form-event" class="modal-body">
+        <div class="field-row">
+          <label class="field">
+            <span>类型</span>
+            <select id="input-evt-kind">
+              <option value="schedule">日程安排</option>
+              <option value="countdown">倒数纪念日</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>日期</span>
+            <input id="input-evt-date" type="date" required>
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>标题</span>
+            <input id="input-evt-title" type="text" placeholder="例如：周会 / 纪念日" required>
+          </label>
+          <label class="field">
+            <span>时间（可选）</span>
+            <input id="input-evt-time" type="time">
+          </label>
+        </div>
+        <label class="field">
+          <span>备注（可选）</span>
+          <input id="input-evt-note" type="text" placeholder="补充说明">
+        </label>
+        <button type="submit" class="pill-btn pill-accent pill-lg">保存</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-idea" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>记录灵感</span>
+        <button class="text-action" data-close-modal="modal-idea">取消</button>
+      </div>
+      <form id="form-idea" class="modal-body">
+        <input id="input-idea-text" type="text" maxlength="240" placeholder="写下想法…" required>
+        <button type="submit" class="pill-btn pill-accent pill-lg">保存</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

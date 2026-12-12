@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "XR Console Gemini Quota Bridge",
+  "version": "1.0.0",
+  "description": "将 gemini.google.com/usage 的实时额度自动同步到 XR Console",
+  "permissions": ["storage", "alarms", "tabs"],
+  "host_permissions": [
+    "https://gemini.google.com/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "XR Console 额度同步"
+  }
+}
