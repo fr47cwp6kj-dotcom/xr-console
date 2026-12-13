@@ -491,6 +491,10 @@ function bindEvents() {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
+  document.querySelector('.brand-btn')?.addEventListener('dblclick', () => {
+    switchView('settings');
+  });
+
   document.body.addEventListener('click', (e) => {
     const jump = e.target.closest('[data-jump]');
     if (jump) { switchView(jump.dataset.jump); return; }
