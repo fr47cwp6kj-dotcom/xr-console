@@ -73,15 +73,14 @@ function applyTheme(theme) {
 function switchView(viewName) {
   if (!$(`view-${viewName}`)) return;
   state.activeView = viewName;
-  document.querySelectorAll('.nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
+  const topTab = ['quotas', 'todos', 'events'].includes(viewName) ? 'overview' : viewName;
+  document.querySelectorAll('.nav-seg').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.view === topTab);
   });
   document.querySelectorAll('.view').forEach((sec) => {
     sec.classList.toggle('active', sec.id === `view-${viewName}`);
   });
-  if (window.innerWidth <= 720) {
-    $('sidebar').classList.add('collapsed');
-  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function openModal(id) {
@@ -310,16 +309,15 @@ function renderIdeas() {
 
 function renderBookmarks() {
   const bookmarks = state.bootstrap?.bookmarks || [];
-  const pinnedWrap = $('sidebar-pinned-wrap');
-  if (pinnedWrap) {
+  const pinnedPill = $('pinned-link-pill');
+  if (pinnedPill) {
     if (bookmarks.length > 0) {
       const first = bookmarks[0];
-      $('sidebar-pinned-link').href = first.url;
-      $('sidebar-pinned-title').textContent = first.title;
-      $('sidebar-pinned-sub').textContent = first.url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-      pinnedWrap.classList.remove('hidden');
+      pinnedPill.href = first.url;
+      $('pinned-link-title').textContent = first.title;
+      pinnedPill.classList.remove('hidden');
     } else {
-      pinnedWrap.classList.add('hidden');
+      pinnedPill.classList.add('hidden');
     }
   }
 
@@ -486,11 +484,10 @@ function connectSse() {
 }
 
 function bindEvents() {
-  $('btn-toggle-sidebar').addEventListener('click', () => $('sidebar').classList.toggle('collapsed'));
   $('btn-theme').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
   $('btn-quick-add').addEventListener('click', () => openModal('modal-quick'));
 
-  document.querySelectorAll('.nav-item').forEach((btn) => {
+  document.querySelectorAll('[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
