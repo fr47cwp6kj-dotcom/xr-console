@@ -32,13 +32,23 @@ async function postToXrConsole(payload) {
   }
 }
 
-async function syncFromOpenUsageTab() {
+async function syncFromOpenUsageTab({ reloadFirst = false } = {}) {
   const tabs = await chrome.tabs.query({ url: 'https://gemini.google.com/usage*' });
   if (!tabs || tabs.length === 0) {
     await chrome.storage.local.set({
       lastSyncError: '未检测到打开的 gemini.google.com/usage 标签页'
     });
     return { ok: false, error: '请先在浏览器中打开 gemini.google.com/usage' };
+  }
+
+  if (reloadFirst) {
+    // 静默刷新首个 usage 标签页；页面加载完成后 content.js 会自动提取最新额度并推送
+    try {
+      await chrome.tabs.reload(tabs[0].id);
+      return { ok: true, reloaded: true };
+    } catch {
+      // fallback to direct message
+    }
   }
 
   for (const tab of tabs) {
@@ -58,9 +68,13 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create(ALARM_NAME, { periodInMinutes: 5 });
 });
 
+chrome.runtime.onStartup.addListener(() => {
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: 5 });
+});
+
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_NAME) {
-    syncFromOpenUsageTab();
+    syncFromOpenUsageTab({ reloadFirst: true });
   }
 });
 
@@ -70,7 +84,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg?.type === 'MANUAL_SYNC') {
-    syncFromOpenUsageTab().then(sendResponse);
+    syncFromOpenUsageTab({ reloadFirst: false }).then(sendResponse);
     return true;
   }
   return false;
