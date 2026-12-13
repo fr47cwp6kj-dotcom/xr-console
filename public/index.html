@@ -41,15 +41,22 @@
 
     <!-- 居中主内容舞台 -->
     <main class="stage-scroll">
-      <!-- 1. 今日概览（极简 3 卡，卡片即入口，零重复） -->
+      <!-- 1. 今日概览（头条聚焦 + 状态胶囊 + 空项自动瘦身） -->
       <section id="view-overview" class="view active">
-        <div class="hero-header">
-          <div>
-            <h1 id="greeting-text" class="hero-title">晚上好</h1>
-            <p id="greeting-sub" class="hero-sub">一切井然有序</p>
+        <div class="focus-headline-wrap">
+          <div class="headline-main">
+            <div class="headline-kicker">
+              <span id="headline-dot" class="status-dot online"></span>
+              <span id="headline-label">此刻重点</span>
+              <span id="topbar-date" class="hero-date">---- 月 -- 日 · 星期-</span>
+            </div>
+            <h1 id="headline-title" class="headline-title">一切正常</h1>
+            <p id="headline-sub" class="hero-sub">正在同步最新状态…</p>
           </div>
-          <span id="topbar-date" class="hero-date">---- 月 -- 日 · 星期-</span>
         </div>
+
+        <!-- 一眼扫完全局状态胶囊 -->
+        <div id="glance-strip" class="glance-strip"></div>
 
         <div class="apple-grid">
           <!-- 卡 1：AI 额度 -->
@@ -61,20 +68,26 @@
             <div id="ov-quota-list" class="glance-quota-grid"></div>
           </div>
 
-          <!-- 卡 2：近期日程 -->
-          <div class="glass-card span-6">
+          <!-- 卡 2：近期日程（空时自动瘦身为极轻单行） -->
+          <div id="card-ov-events" class="glass-card span-6">
             <div class="card-top">
               <div class="card-heading">近期日程</div>
-              <button class="text-action" data-jump="events">全部 ›</button>
+              <div class="action-row">
+                <button class="text-action" id="btn-ov-quick-event">+ 添加</button>
+                <button class="text-action" data-jump="events">全部 ›</button>
+              </div>
             </div>
             <div id="ov-events-list" class="clean-list"></div>
           </div>
 
-          <!-- 卡 3：今日未完成待办 -->
-          <div class="glass-card span-6">
+          <!-- 卡 3：今日未完成待办（空时自动瘦身为极轻单行） -->
+          <div id="card-ov-todos" class="glass-card span-6">
             <div class="card-top">
               <div class="card-heading">今日待办</div>
-              <button class="text-action" data-jump="todos">全部与专注 ›</button>
+              <div class="action-row">
+                <button class="text-action" id="btn-ov-quick-todo">+ 添加</button>
+                <button class="text-action" data-jump="todos">全部与专注 ›</button>
+              </div>
             </div>
             <div id="ov-todo-list" class="clean-list"></div>
           </div>

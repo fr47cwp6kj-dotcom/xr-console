@@ -101,12 +101,6 @@ function updateClockAndGreeting() {
   $('clock-hm').textContent = `${hh}:${mm}`;
   $('topbar-date').textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${weeks[now.getDay()]}`;
 
-  let greeting = '晚上好';
-  if (h >= 5 && h < 12) greeting = '早上好';
-  else if (h >= 12 && h < 14) greeting = '中午好';
-  else if (h >= 14 && h < 19) greeting = '下午好';
-  $('greeting-text').textContent = greeting;
-
   if (state.bootstrap?.pomodoro?.running) {
     renderPomodoro();
   }
@@ -114,17 +108,129 @@ function updateClockAndGreeting() {
 
 function updateGreetingSummary() {
   const todos = state.bootstrap?.todos || [];
-  const remTodos = todos.filter((t) => !t.done).length;
+  const pendingTodos = todos.filter((t) => !t.done);
+  const events = state.bootstrap?.events || [];
+  const upcomingEvents = events
+    .map((e) => ({ ...e, diff: diffDaysFromToday(e.date) }))
+    .filter((e) => e.diff !== null && e.diff >= 0)
+    .sort((a, b) => a.diff - b.diff);
+  const todayEvent = upcomingEvents.find((e) => e.diff === 0);
+
   const quotas = state.bootstrap?.quotas || [];
-  const synced = quotas.filter((q) => q.remainingPct !== null);
-  const parts = [];
-  if (synced.length > 0) {
-    parts.push(synced.map((s) => `${s.label} 余 ${s.remainingPct}%`).join(' · '));
+  const oq = state.bootstrap?.telemetry?.oauthQuota;
+  const resolvedQuotas = quotas.map((q) => {
+    const pct = q.provider === 'gemini' && q.remainingPct === null && oq?.connected
+      ? oq.minRemainingPct
+      : q.remainingPct;
+    return { ...q, pct };
+  });
+  const lowQuota = resolvedQuotas
+    .filter((q) => q.pct !== null && q.pct <= 20)
+    .sort((a, b) => a.pct - b.pct)[0];
+
+  const tel = state.bootstrap?.telemetry;
+  const isDsm = Boolean(tel?.synology?.connected);
+  const dsmErr = tel?.synology?.error;
+
+  // 1. 头版头条：按紧急度自动挑出此刻最该看的一件事
+  const titleEl = $('headline-title');
+  const subEl = $('headline-sub');
+  const dotEl = $('headline-dot');
+  const labelEl = $('headline-label');
+
+  let title = '一切正常';
+  let titleCls = 'headline-title';
+  let dotCls = 'status-dot online';
+  let label = '状态良好';
+
+  if (lowQuota) {
+    title = `${lowQuota.label} 仅剩 ${lowQuota.pct}%`;
+    titleCls = 'headline-title urgent';
+    dotCls = 'status-dot error';
+    label = '额度告急';
+  } else if (dsmErr) {
+    title = '群晖 NAS 连接异常';
+    titleCls = 'headline-title urgent';
+    dotCls = 'status-dot error';
+    label = '设备告警';
+  } else if (todayEvent) {
+    title = `今天${todayEvent.time ? ` ${todayEvent.time}` : ''} · ${todayEvent.title}`;
+    titleCls = 'headline-title warn';
+    dotCls = 'status-dot online';
+    label = '今日重点日程';
+  } else if (pendingTodos.length > 0) {
+    title = `还有 ${pendingTodos.length} 项待办未完成`;
+    titleCls = 'headline-title';
+    label = '今日待办';
+  } else if (upcomingEvents.length > 0) {
+    const next = upcomingEvents[0];
+    title = `${next.title} · 剩 ${next.diff} 天`;
+    titleCls = 'headline-title';
+    label = '近期关注';
   }
-  if (remTodos > 0) {
-    parts.push(`今日还有 ${remTodos} 项提醒`);
+
+  if (titleEl) {
+    titleEl.textContent = title;
+    titleEl.className = titleCls;
   }
-  $('greeting-sub').textContent = parts.length > 0 ? parts.join('，') : '今天节奏清爽，一切井然有序';
+  if (dotEl) dotEl.className = dotCls;
+  if (labelEl) labelEl.textContent = label;
+
+  const subParts = [];
+  if (isDsm) {
+    subParts.push(`${tel.synology.model}${tel.synology.tempC !== null ? ` ${tel.synology.tempC}°C` : ''} 在线`);
+  }
+  if (pendingTodos.length > 0) subParts.push(`未完成待办 ${pendingTodos.length} 项`);
+  else subParts.push('今日无待办');
+  if (upcomingEvents.length > 0) subParts.push(`近期日程 ${upcomingEvents.length} 项`);
+  if (subEl) subEl.textContent = subParts.join(' · ');
+
+  // 2. 一眼扫完状态胶囊行（异常自动置顶高亮）
+  const chips = [];
+  for (const q of resolvedQuotas) {
+    if (q.pct !== null) {
+      const cls = q.pct <= 15 ? 'chip-red' : (q.pct <= 35 ? 'chip-orange' : 'chip-green');
+      chips.push({
+        priority: q.pct <= 15 ? 0 : (q.pct <= 35 ? 1 : 3),
+        cls,
+        text: `${q.label} ${q.pct}%`,
+        jump: 'quotas'
+      });
+    }
+  }
+  if (isDsm) {
+    chips.push({
+      priority: 3,
+      cls: 'chip-green',
+      text: `${tel.synology.model}${tel.synology.tempC !== null ? ` ${tel.synology.tempC}°C` : ''}`,
+      jump: 'nas'
+    });
+  } else if (dsmErr) {
+    chips.push({ priority: 0, cls: 'chip-red', text: '群晖离线', jump: 'nas' });
+  }
+  chips.push({
+    priority: pendingTodos.length > 0 ? 2 : 4,
+    cls: pendingTodos.length > 0 ? 'chip-orange' : '',
+    text: `待办 ${pendingTodos.length}`,
+    jump: 'todos'
+  });
+  chips.push({
+    priority: todayEvent ? 1 : (upcomingEvents.length > 0 ? 2 : 4),
+    cls: todayEvent ? 'chip-orange' : '',
+    text: todayEvent ? `今天 · ${todayEvent.title}` : `日程 ${upcomingEvents.length}`,
+    jump: 'events'
+  });
+
+  chips.sort((a, b) => a.priority - b.priority);
+  const stripEl = $('glance-strip');
+  if (stripEl) {
+    stripEl.innerHTML = chips.map((c) => `
+      <button class="glance-chip ${c.cls} tabular" data-jump="${escapeHtml(c.jump)}">
+        <span class="chip-dot"></span>
+        <span>${escapeHtml(c.text)}</span>
+      </button>
+    `).join('');
+  }
 }
 
 function renderPomodoro() {
@@ -150,8 +256,20 @@ function buildQuotaItemHtml(item, oq, showControls = false) {
     : item.remainingPct;
   const hasVal = pct !== null && pct !== undefined;
   const fillCls = !hasVal ? '' : (pct <= 15 ? 'red' : (pct <= 35 ? 'orange' : 'green'));
-  const meta = item.observation
+  const fromAntigravityCli = item.source === 'antigravity-cli';
+  const syncState = item.provider === 'antigravity' ? state.bootstrap?.antigravitySync : null;
+  const status = syncState === 'failed' ? '自动同步失败'
+    : (syncState === 'unavailable' ? '未找到 Antigravity CLI' : item.status || '未同步');
+  const meta = fromAntigravityCli && item.updatedAt
+    ? `上次同步：${new Date(item.updatedAt).toLocaleString()}`
+    : item.observation
     || (item.resetHint ? `重置：${item.resetHint}` : (item.updatedAt ? `更新于 ${formatTimeHm(item.updatedAt)}` : '尚未同步'));
+
+  const windowsHtml = fromAntigravityCli ? (item.windows || []).map((window) => {
+    const resetAt = Date.parse(window.resetHint);
+    const reset = Number.isFinite(resetAt) ? ` · ${new Date(resetAt).toLocaleString()} 重置` : '';
+    return `<div class="quota-foot"><span>${escapeHtml(window.label)}</span><span class="tabular">${escapeHtml(`${window.remainingPct}%${reset}`)}</span></div>`;
+  }).join('') : '';
 
   const controlsHtml = showControls
     ? `<span class="quota-mini-actions">
@@ -165,11 +283,12 @@ function buildQuotaItemHtml(item, oq, showControls = false) {
       <div class="quota-row">
         <div>
           <span class="quota-name">${escapeHtml(item.label)}</span>
-          <span class="quota-status">${escapeHtml(item.status || '未同步')}</span>
+          <span class="quota-status">${escapeHtml(status)}</span>
         </div>
         <span class="quota-pct tabular">${hasVal ? `${pct}%` : '--'}</span>
       </div>
       <div class="quota-track"><div class="quota-fill ${fillCls}" style="width:${hasVal ? pct : 0}%"></div></div>
+      ${windowsHtml}
       <div class="quota-foot">
         <span>${escapeHtml(meta)}</span>
         ${controlsHtml}
@@ -233,8 +352,9 @@ function buildTodoRowHtml(t) {
 function renderTodos() {
   const todos = state.bootstrap?.todos || [];
   const pending = todos.filter((t) => !t.done);
+  $('card-ov-todos')?.classList.toggle('compact-empty', pending.length === 0);
   $('ov-todo-list').innerHTML = pending.length === 0
-    ? '<div class="empty-hint">今日暂无未完成待办</div>'
+    ? ''
     : pending.slice(0, 4).map((t) => `
         <div class="clean-row">
           <label class="clean-left">
@@ -279,12 +399,14 @@ function buildEventRowHtml(ev, showDel = true) {
 
 function renderEvents() {
   const events = state.bootstrap?.events || [];
+  $('card-ov-events')?.classList.toggle('compact-empty', events.length === 0);
   $('ov-events-list').innerHTML = events.length === 0
-    ? '<div class="empty-hint">暂无近期日程或倒数日</div>'
+    ? ''
     : events.slice(0, 3).map((e) => buildEventRowHtml(e, false)).join('');
   $('full-events-list').innerHTML = events.length === 0
     ? '<div class="empty-hint">暂无日程或倒数日，点右上角添加</div>'
     : events.map((e) => buildEventRowHtml(e, true)).join('');
+  updateGreetingSummary();
 }
 
 function renderIdeas() {
@@ -463,10 +585,17 @@ function connectSse() {
       try { fn(JSON.parse(ev.data)); } catch { /* ignore */ }
     });
   };
+  bind('hello', (d) => {
+    if (!Array.isArray(d.quotas)) return;
+    state.bootstrap.quotas = d.quotas;
+    state.bootstrap.antigravitySync = d.antigravitySync;
+    renderQuotas();
+  });
   bind('telemetry', (d) => { state.bootstrap.telemetry = d; renderNasAndLive(); renderQuotas(); });
   bind('judgment', (d) => { state.bootstrap.judgment = d; renderQuotas(); });
   bind('geminiSignals', (d) => { state.bootstrap.geminiSignals = d; renderQuotas(); });
   bind('quotas', (d) => { state.bootstrap.quotas = d; renderQuotas(); });
+  bind('antigravitySync', (d) => { state.bootstrap.antigravitySync = d; renderQuotas(); });
   bind('tasks', (d) => { state.bootstrap.tasks = d; renderNasAndLive(); });
   bind('todos', (d) => { state.bootstrap.todos = d; renderTodos(); });
   bind('events', (d) => { state.bootstrap.events = d; renderEvents(); });
@@ -618,7 +747,9 @@ function bindEvents() {
   $('btn-quotas-reset').addEventListener('click', () => apiFetch('/api/gemini/signal', { method: 'POST', body: JSON.stringify({ action: 'reset' }) }));
   $('btn-open-sub').addEventListener('click', () => openModal('modal-sub'));
   $('btn-todos-add').addEventListener('click', () => openModal('modal-todo'));
+  $('btn-ov-quick-todo')?.addEventListener('click', () => { openModal('modal-todo'); $('input-todo-text').focus(); });
   $('btn-events-add').addEventListener('click', () => openModal('modal-event'));
+  $('btn-ov-quick-event')?.addEventListener('click', () => openModal('modal-event'));
   $('btn-ideas-add').addEventListener('click', () => openModal('modal-idea'));
   $('btn-bookmarks-add').addEventListener('click', () => openModal('modal-bookmark'));
 

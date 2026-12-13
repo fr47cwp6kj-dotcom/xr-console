@@ -284,31 +284,112 @@ body {
   display: block;
 }
 
-/* 首页 Apple Hero 问候区 */
-.hero-header {
+/* 首页头版头条聚焦区 */
+.focus-headline-wrap {
+  margin-bottom: 18px;
+}
+
+.headline-kicker {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 26px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.headline-title {
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--text-primary);
+}
+
+.headline-title.urgent { color: var(--red); }
+.headline-title.warn { color: var(--orange); }
+
+.hero-sub {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--text-secondary);
 }
 
 .hero-date {
-  font-size: 13.5px;
-  color: var(--text-secondary);
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--text-tertiary);
   font-weight: 500;
 }
 
-.hero-title {
-  font-size: 32px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+/* 一眼扫完状态胶囊行 */
+.glance-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
 }
 
-.hero-sub {
-  margin-top: 4px;
+.glance-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.glance-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.glance-chip .chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+}
+
+.glance-chip.chip-red {
+  border-color: rgba(255, 69, 58, 0.4);
+  background: rgba(255, 69, 58, 0.1);
+  color: var(--red);
+}
+.glance-chip.chip-red .chip-dot { background: var(--red); }
+
+.glance-chip.chip-orange {
+  border-color: rgba(255, 159, 10, 0.4);
+  background: rgba(255, 159, 10, 0.1);
+  color: var(--orange);
+}
+.glance-chip.chip-orange .chip-dot { background: var(--orange); }
+
+.glance-chip.chip-green .chip-dot { background: var(--green); }
+
+/* 空卡片自动瘦身成极轻单行，不霸屏 */
+.glass-card.compact-empty {
+  padding: 15px 20px;
+  gap: 0;
+  background: var(--bg-fill);
+  box-shadow: none;
+}
+
+.glass-card.compact-empty .clean-list {
+  display: none;
+}
+
+.glass-card.compact-empty .card-heading {
   font-size: 14px;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
