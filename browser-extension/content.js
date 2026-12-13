@@ -16,18 +16,18 @@
     let lastLabel = '';
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
-      if (/5\s*小时|5-?hour|hourly/i.test(line)) {
-        lastLabel = '5小时窗口';
-      } else if (/每周|周额度|weekly|7\s*day/i.test(line)) {
-        lastLabel = '每周窗口';
+      if (/当前用量|5\s*小时|5-?hour|hourly/i.test(line)) {
+        lastLabel = '当前用量';
+      } else if (/每周限额|每周|周额度|weekly|7\s*day/i.test(line)) {
+        lastLabel = '每周限额';
       }
 
       const pctMatch = line.match(/(\d{1,3})\s*%/);
       if (pctMatch) {
         const val = Math.max(0, Math.min(100, Number(pctMatch[1])));
-        const isUsed = /已用|used/i.test(line);
+        const isUsed = /已使用|已用|used/i.test(line);
         const remainingPct = isUsed ? Math.max(0, 100 - val) : val;
-        const label = lastLabel || (windows.length === 0 ? '主额度' : `窗口${windows.length + 1}`);
+        const label = lastLabel || (windows.length === 0 ? '当前用量' : `窗口${windows.length + 1}`);
         const nextLine = lines[i + 1] || '';
         const resetHint = /重置|恢复|reset|refresh/i.test(nextLine) ? nextLine.slice(0, 60) : null;
         windows.push({ label, remainingPct, resetHint });
@@ -39,9 +39,9 @@
       const fallbackPct = bodyText.match(/(\d{1,3})\s*%/);
       if (fallbackPct) {
         const val = Math.max(0, Math.min(100, Number(fallbackPct[1])));
-        const isUsed = /已用|used/i.test(bodyText);
+        const isUsed = /已使用|已用|used/i.test(bodyText);
         windows.push({
-          label: '当前额度',
+          label: '当前用量',
           remainingPct: isUsed ? Math.max(0, 100 - val) : val,
           resetHint: null
         });
