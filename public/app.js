@@ -106,6 +106,20 @@ function updateClockAndGreeting() {
   }
 }
 
+function getFiveHourPct(item, oq) {
+  const wins = Array.isArray(item?.windows) ? item.windows : [];
+  const fiveHourWins = wins.filter(
+    (w) => typeof w?.remainingPct === 'number' && /5\s*小时|5h|当前用量|主额度/i.test(String(w.label || ''))
+  );
+  if (fiveHourWins.length > 0) {
+    return Math.min(...fiveHourWins.map((w) => w.remainingPct));
+  }
+  if (item?.provider === 'gemini' && item.remainingPct === null && oq?.connected) {
+    return oq.minRemainingPct;
+  }
+  return item?.remainingPct ?? null;
+}
+
 function updateGreetingSummary() {
   const todos = state.bootstrap?.todos || [];
   const pendingTodos = todos.filter((t) => !t.done);
@@ -118,12 +132,7 @@ function updateGreetingSummary() {
 
   const quotas = state.bootstrap?.quotas || [];
   const oq = state.bootstrap?.telemetry?.oauthQuota;
-  const resolvedQuotas = quotas.map((q) => {
-    const pct = q.provider === 'gemini' && q.remainingPct === null && oq?.connected
-      ? oq.minRemainingPct
-      : q.remainingPct;
-    return { ...q, pct };
-  });
+  const resolvedQuotas = quotas.map((q) => ({ ...q, pct: getFiveHourPct(q, oq) }));
   const lowQuota = resolvedQuotas
     .filter((q) => q.pct !== null && q.pct <= 20)
     .sort((a, b) => a.pct - b.pct)[0];
@@ -251,9 +260,7 @@ function renderPomodoro() {
 }
 
 function buildQuotaItemHtml(item, oq, showControls = false) {
-  const pct = item.provider === 'gemini' && item.remainingPct === null && oq?.connected
-    ? oq.minRemainingPct
-    : item.remainingPct;
+  const pct = getFiveHourPct(item, oq);
   const hasVal = pct !== null && pct !== undefined;
   const fillCls = !hasVal ? '' : (pct <= 15 ? 'red' : (pct <= 35 ? 'orange' : 'green'));
   const fromAntigravityCli = item.source === 'antigravity-cli';
@@ -305,15 +312,13 @@ function renderQuotas() {
 
   $('ov-quota-list').innerHTML = quotas.length > 0
     ? quotas.map((item) => {
-        const pct = item.provider === 'gemini' && item.remainingPct === null && oq?.connected
-          ? oq.minRemainingPct
-          : item.remainingPct;
+        const pct = getFiveHourPct(item, oq);
         const hasVal = pct !== null && pct !== undefined;
         const cls = !hasVal ? '' : (pct <= 15 ? 'red' : (pct <= 35 ? 'orange' : 'green'));
         return `
           <div class="glance-quota-tile">
             <div class="glance-quota-top">
-              <span class="glance-quota-name">${escapeHtml(item.label)}</span>
+              <span class="glance-quota-name">${escapeHtml(item.label)} <span class="quota-status">5h</span></span>
               <span class="glance-quota-num tabular ${cls}">${hasVal ? `${pct}%` : '--'}</span>
             </div>
             <div class="quota-track"><div class="quota-fill ${cls}" style="width:${hasVal ? pct : 0}%"></div></div>

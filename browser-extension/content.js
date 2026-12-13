@@ -52,14 +52,15 @@
       return null;
     }
 
-    const minPct = Math.min(...windows.map((w) => w.remainingPct));
+    const fiveHourWin = windows.find((w) => /当前用量|5\s*小时|5h/i.test(w.label)) || windows[0];
+    const primaryPct = fiveHourWin.remainingPct;
     const resetMatch = bodyText.match(/(?:重置|恢复|Resets?)[^。.\n]{0,40}/i);
 
     return {
       source: 'extension',
-      remainingPct: minPct,
+      remainingPct: primaryPct,
       windows,
-      resetHint: resetMatch ? resetMatch[0].trim() : (windows.find((w) => w.resetHint)?.resetHint || null),
+      resetHint: fiveHourWin.resetHint || (resetMatch ? resetMatch[0].trim() : null),
       observation: windows.map((w) => `${w.label} ${w.remainingPct}%`).join(' · ')
     };
   }
