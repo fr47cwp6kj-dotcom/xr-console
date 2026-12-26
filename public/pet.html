@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 管家</title>
+  <style>
+    :root {
+      --bg: transparent;
+      --fill: rgba(0, 0, 0, 0.06);
+      --fill-hover: rgba(0, 0, 0, 0.1);
+      --card: rgba(255, 255, 255, 0.72);
+      --border: rgba(0, 0, 0, 0.08);
+      --text: #1d1d1f;
+      --sub: #6e6e73;
+      --accent: #0071e3;
+      --green: #34c759;
+      --red: #ff3b30;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fill: rgba(255, 255, 255, 0.09);
+        --fill-hover: rgba(255, 255, 255, 0.14);
+        --card: rgba(34, 34, 38, 0.75);
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f5f5f7;
+        --sub: #98989d;
+        --accent: #0a84ff;
+        --green: #30d158;
+        --red: #ff453a;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px;
+      gap: 10px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .open-web {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .msgs {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 14px;
+      line-height: 1.45;
+      max-width: 92%;
+      word-break: break-word;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--fill);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+    }
+    .preview {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preview.hidden, .img-chip.hidden { display: none; }
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .preview-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(10, 132, 255, 0.16);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .preview-foot { display: flex; gap: 8px; }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .img-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--fill);
+      font-size: 11px;
+      color: var(--sub);
+    }
+    .form {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .img-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--fill);
+      color: var(--sub);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .form input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: none;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .form input[type="text"]:focus {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div class="title"><span class="dot"></span><span>桌面 AI 管家</span></div>
+      <a class="open-web" href="http://127.0.0.1:3847" target="_blank" id="btn-open-web">完整工作台 ↗</a>
+    </div>
+
+    <div id="msgs" class="msgs">
+      <div class="msg bot">嗨！直接说要记什么日程、待办或灵感，也可以问我“今天状态怎么样”～</div>
+    </div>
+
+    <div id="preview" class="preview hidden">
+      <div id="preview-list" class="preview-list"></div>
+      <div class="preview-foot">
+        <button id="btn-confirm" type="button" class="pill primary">确认执行</button>
+        <button id="btn-cancel" type="button" class="pill">取消</button>
+      </div>
+    </div>
+
+    <div id="img-chip" class="img-chip hidden">
+      <span id="img-name">已附带图片</span>
+      <button id="btn-clear-img" type="button" style="background:none;border:none;color:inherit;cursor:pointer;">×</button>
+    </div>
+
+    <form id="form" class="form">
+      <label class="img-btn" title="附带截图">
+        <input id="file-input" type="file" accept="image/*" hidden>
+        <span>图</span>
+      </label>
+      <input id="input" type="text" maxlength="240" placeholder="明天下午3点开会 / 今天状态怎么样…" autocomplete="off">
+      <button type="submit" class="pill primary">发送</button>
+    </form>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let pendingActions = [];
+    let imageBase64 = '';
+    let mimeType = '';
+
+    function notifyNativeMood(mood) {
+      try { window.webkit?.messageHandlers?.petMood?.postMessage(mood); } catch {}
+    }
+
+    function appendMsg(role, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.textContent = text;
+      $('msgs').appendChild(div);
+      $('msgs').scrollTop = $('msgs').scrollHeight;
+    }
+
+    function renderPreview(actions) {
+      pendingActions = actions || [];
+      if (!pendingActions.length) { $('preview').classList.add('hidden'); return; }
+      const map = { add_todo: '待办', add_event: '日程', add_idea: '灵感', add_bookmark: '网址' };
+      $('preview-list').innerHTML = pendingActions.map((a) => {
+        const desc = a.type === 'add_event'
+          ? `${a.title} (${a.date}${a.time ? ' ' + a.time : ''})`
+          : (a.type === 'add_bookmark' ? `${a.title} · ${a.url}` : a.text);
+        return `<div class="preview-item"><span class="badge">${map[a.type] || '事项'}</span><span>${desc.replace(/</g, '&lt;')}</span></div>`;
+      }).join('');
+      $('preview').classList.remove('hidden');
+    }
+
+    function clearImg() {
+      imageBase64 = ''; mimeType = '';
+      $('file-input').value = '';
+      $('img-chip').classList.add('hidden');
+    }
+
+    function attachFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const r = new FileReader();
+      r.onload = () => {
+        imageBase64 = String(r.result || '');
+        mimeType = file.type || 'image/png';
+        $('img-name').textContent = `已附带 (${file.name || '截图'})`;
+        $('img-chip').classList.remove('hidden');
+      };
+      r.readAsDataURL(file);
+    }
+
+    $('file-input').addEventListener('change', (e) => attachFile(e.target.files?.[0]));
+    $('input').addEventListener('paste', (e) => {
+      const item = Array.from(e.clipboardData?.items || []).find((i) => i.type.startsWith('image/'));
+      if (item) attachFile(item.getAsFile());
+    });
+    $('btn-clear-img').addEventListener('click', clearImg);
+
+    $('btn-open-web').addEventListener('click', (e) => {
+      if (window.webkit?.messageHandlers?.openWeb) {
+        e.preventDefault();
+        window.webkit.messageHandlers.openWeb.postMessage('open');
+      }
+    });
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = $('input').value.trim();
+      if (!message && !imageBase64) return;
+      appendMsg('user', message || '[已发送图片]');
+      $('input').value = '';
+      const img = imageBase64, mime = mimeType;
+      clearImg();
+      renderPreview([]);
+      notifyNativeMood('thinking');
+      try {
+        const res = await fetch('/api/butler/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, imageBase64: img, mimeType: mime })
+        });
+        const data = await res.json();
+        appendMsg('bot', data.reply || '收到啦～');
+        renderPreview(data.actions || []);
+        notifyNativeMood(data.mood || 'happy');
+      } catch (err) {
+        appendMsg('bot', '连接工作台失败：' + err.message);
+        notifyNativeMood('warn');
+      }
+    });
+
+    $('btn-confirm').addEventListener('click', async () => {
+      const actions = [...pendingActions];
+      renderPreview([]);
+      try {
+        const res = await fetch('/api/butler/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ actions })
+        });
+        const data = await res.json();
+        appendMsg('bot', `已写入 ${data.created?.length || 0} 项，工作台已同步！`);
+        notifyNativeMood('happy');
+      } catch (err) {
+        appendMsg('bot', '执行失败：' + err.message);
+        notifyNativeMood('warn');
+      }
+    });
+
+    $('btn-cancel').addEventListener('click', () => {
+      renderPreview([]);
+      appendMsg('bot', '好哒，已取消。');
+    });
+
+    window.addEventListener('focus', () => $('input').focus());
+  </script>
+</body>
+</html>
