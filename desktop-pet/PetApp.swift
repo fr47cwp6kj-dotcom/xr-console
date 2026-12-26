@@ -169,10 +169,11 @@ final class PetOrbView: NSView {
     }
 }
 
-final class ButlerPopoverController: NSViewController, WKScriptMessageHandler {
+final class ButlerPopoverController: NSViewController, WKScriptMessageHandler, WKNavigationDelegate {
     var onMoodChange: ((PetMood) -> Void)?
     var onOpenWeb: (() -> Void)?
     private var webView: WKWebView!
+    private var isLoaded: Bool = false
 
     override func loadView() {
         let effect = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 356, height: 390))
@@ -187,17 +188,40 @@ final class ButlerPopoverController: NSViewController, WKScriptMessageHandler {
         webView = WKWebView(frame: effect.bounds, configuration: config)
         webView.autoresizingMask = [.width, .height]
         webView.setValue(false, forKey: "drawsBackground")
+        webView.navigationDelegate = self
 
         effect.addSubview(webView)
         self.view = effect
         reloadChat()
     }
 
+    func ensureLoaded() {
+        if !isLoaded || webView.url == nil {
+            reloadChat()
+        }
+    }
+
     func reloadChat() {
+        isLoaded = false
         if let url = URL(string: "\(CONSOLE_BASE_URL)/pet.html?v=\(Int(Date().timeIntervalSince1970))") {
             let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 10)
             webView.load(req)
         }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        isLoaded = true
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        isLoaded = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+            self?.ensureLoaded()
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        isLoaded = false
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -303,6 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: orbView.bounds, of: orbView, preferredEdge: .maxY)
+            popoverVC.ensureLoaded()
         }
     }
 
