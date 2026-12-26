@@ -194,8 +194,9 @@ final class ButlerPopoverController: NSViewController, WKScriptMessageHandler {
     }
 
     func reloadChat() {
-        if let url = URL(string: "\(CONSOLE_BASE_URL)/pet.html") {
-            webView.load(URLRequest(url: url))
+        if let url = URL(string: "\(CONSOLE_BASE_URL)/pet.html?v=\(Int(Date().timeIntervalSince1970))") {
+            let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 10)
+            webView.load(req)
         }
     }
 
@@ -283,6 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         menu.addItem(withTitle: "唤醒 AI 管家", action: #selector(togglePopover), keyEquivalent: "")
+        menu.addItem(withTitle: "刷新管家界面", action: #selector(refreshPopover), keyEquivalent: "")
         menu.addItem(withTitle: "打开完整工作台", action: #selector(openFullWorkbench), keyEquivalent: "")
         menu.addItem(withTitle: "回到右下角", action: #selector(resetPosition), keyEquivalent: "")
         menu.addItem(NSMenuItem.separator())
@@ -302,6 +304,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: orbView.bounds, of: orbView, preferredEdge: .maxY)
         }
+    }
+
+    @objc private func refreshPopover() {
+        popoverVC.reloadChat()
     }
 
     @objc private func openFullWorkbench() {
