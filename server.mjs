@@ -8,6 +8,8 @@ import { SseHub } from './lib/sse.mjs';
 import { SynologyClient } from './lib/synology.mjs';
 import { TelemetryCollector } from './lib/telemetry.mjs';
 import { buildLocalJudgment, runJudge, analyzeGeminiScreenshot } from './lib/ai-judge.mjs';
+import { askButler, executeButlerActions } from './lib/butler.mjs';
+import { readAntigravityQuota } from './lib/antigravity-quota.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -139,6 +141,21 @@ async function main() {
   let currentTelemetry = await collector.collect();
   let currentJudgment = buildLocalJudgment({ telemetry: currentTelemetry, store });
   const startedAt = Date.now();
+  let antigravitySync = null;
+  const syncAntigravityQuota = async () => {
+    let nextStatus = 'ok';
+    try {
+      const quota = await readAntigravityQuota();
+      await store.reportQuota(quota);
+      sse.broadcast('quotas', store.state.quotas);
+    } catch (err) {
+      nextStatus = err.code === 'ENOENT' ? 'unavailable' : 'failed';
+    }
+    if (nextStatus !== antigravitySync) {
+      antigravitySync = nextStatus;
+      sse.broadcast('antigravitySync', antigravitySync);
+    }
+  };
 
   const refreshTelemetryAndBroadcast = async () => {
     currentTelemetry = await collector.collect();
@@ -176,10 +193,13 @@ async function main() {
         return sendJson(
           res,
           200,
-          store.getBootstrapSnapshot({
-            telemetry: currentTelemetry,
-            judgment: currentJudgment
-          })
+          {
+            ...store.getBootstrapSnapshot({
+              telemetry: currentTelemetry,
+              judgment: currentJudgment
+            }),
+            antigravitySync
+          }
         );
       }
 
@@ -187,7 +207,9 @@ async function main() {
         sse.addClient(req, res, {
           service: 'xr-console',
           lanIp: getLanIp(),
-          port
+          port,
+          quotas: store.state.quotas,
+          antigravitySync
         });
         return;
       }
@@ -221,6 +243,28 @@ async function main() {
         sse.broadcast('settings', updated);
         await refreshTelemetryAndBroadcast();
         return sendJson(res, 200, { ok: true, ...updated });
+      }
+
+      if (method === 'POST' && pathname === '/api/butler/chat') {
+        const body = await readJsonBody(req, MAX_JSON_BODY);
+        const result = await askButler({
+          message: body.message || '',
+          imageBase64: body.imageBase64 || '',
+          mimeType: body.mimeType || 'image/png',
+          store,
+          telemetry: currentTelemetry,
+          model: defaultConfig.aiJudge?.model || 'gemini-2.5-flash'
+        });
+        return sendJson(res, 200, { ok: true, ...result });
+      }
+
+      if (method === 'POST' && pathname === '/api/butler/execute') {
+        const body = await readJsonBody(req);
+        const result = await executeButlerActions({ actions: body.actions, store });
+        for (const key of result.changed) {
+          sse.broadcast(key, store.state[key]);
+        }
+        return sendJson(res, 200, { ok: true, ...result });
       }
 
       if (method === 'POST' && pathname === '/api/judge/run') {
@@ -584,8 +628,17 @@ async function main() {
     }
   });
 
+  let antigravityTimer;
+  const scheduleAntigravitySync = async () => {
+    await syncAntigravityQuota();
+    if (!server.listening) return;
+    const delay = antigravitySync === 'failed' ? 30_000 : 5 * 60_000;
+    antigravityTimer = setTimeout(scheduleAntigravitySync, delay).unref();
+  };
+  server.on('close', () => clearTimeout(antigravityTimer));
   server.listen(port, '0.0.0.0', () => {
     console.log(`XR Console listening on http://0.0.0.0:${port} (LAN: http://${getLanIp()}:${port})`);
+    void scheduleAntigravitySync();
   });
 }
 

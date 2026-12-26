@@ -240,6 +240,7 @@ function updateGreetingSummary() {
       </button>
     `).join('');
   }
+  syncPetAmbientMood(Boolean(lowQuota || dsmErr));
 }
 
 function renderPomodoro() {
@@ -799,6 +800,7 @@ function bindEvents() {
     const ds = e.target.dataset || {};
     if (ds.todoToggle) {
       await apiFetch(`/api/todos/${encodeURIComponent(ds.todoToggle)}`, { method: 'PATCH', body: JSON.stringify({ done: e.target.checked }) });
+      if (e.target.checked) celebratePet('干得漂亮！又划掉一项待办～');
     } else if (ds.todoDel) {
       await apiFetch(`/api/todos/${encodeURIComponent(ds.todoDel)}`, { method: 'DELETE' });
     } else if (ds.evtDel) {
@@ -885,9 +887,213 @@ function bindEvents() {
   });
 }
 
+const petState = {
+  pendingActions: [],
+  imageBase64: '',
+  mimeType: '',
+  moodTimer: null,
+  toastTimer: null,
+  ambientWarn: false
+};
+
+function setPetMood(mood, durationMs = 0) {
+  const dock = $('pet-dock');
+  if (!dock) return;
+  if (petState.moodTimer) clearTimeout(petState.moodTimer);
+  dock.dataset.mood = mood;
+  if (durationMs > 0) {
+    petState.moodTimer = setTimeout(() => {
+      dock.dataset.mood = petState.ambientWarn ? 'warn' : 'calm';
+    }, durationMs);
+  }
+}
+
+function syncPetAmbientMood(isWarn) {
+  petState.ambientWarn = isWarn;
+  const dock = $('pet-dock');
+  if (!dock) return;
+  if (dock.dataset.mood === 'calm' || dock.dataset.mood === 'warn') {
+    dock.dataset.mood = isWarn ? 'warn' : 'calm';
+  }
+}
+
+function showPetToast(text, durationMs = 3400) {
+  const el = $('pet-toast');
+  if (!el || !$('pet-drawer')?.classList.contains('hidden')) return;
+  if (petState.toastTimer) clearTimeout(petState.toastTimer);
+  el.textContent = text;
+  el.classList.remove('hidden');
+  petState.toastTimer = setTimeout(() => el.classList.add('hidden'), durationMs);
+}
+
+function celebratePet(msg) {
+  setPetMood('happy', 2400);
+  if (msg) showPetToast(msg);
+}
+
+function appendPetMsg(role, text) {
+  const box = $('pet-messages');
+  if (!box) return;
+  const div = document.createElement('div');
+  div.className = `pet-msg ${role}`;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderPetPreview(actions) {
+  petState.pendingActions = actions || [];
+  const wrap = $('pet-preview');
+  const list = $('pet-preview-list');
+  if (!wrap || !list) return;
+  if (petState.pendingActions.length === 0) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  const typeLabel = {
+    add_todo: '待办',
+    add_event: '日程',
+    add_idea: '灵感',
+    add_bookmark: '网址'
+  };
+  list.innerHTML = petState.pendingActions.map((a) => {
+    const desc = a.type === 'add_event'
+      ? `${a.title} (${a.date}${a.time ? ` ${a.time}` : ''})`
+      : (a.type === 'add_bookmark' ? `${a.title} · ${a.url}` : a.text);
+    return `<div class="pet-preview-item"><span class="subtle-badge accent">${typeLabel[a.type] || '事项'}</span><span>${escapeHtml(desc)}</span></div>`;
+  }).join('');
+  wrap.classList.remove('hidden');
+}
+
+function clearPetImage() {
+  petState.imageBase64 = '';
+  petState.mimeType = '';
+  if ($('pet-file-input')) $('pet-file-input').value = '';
+  $('pet-img-chip')?.classList.add('hidden');
+}
+
+function attachPetImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    petState.imageBase64 = String(reader.result || '');
+    petState.mimeType = file.type || 'image/png';
+    if ($('pet-img-name')) $('pet-img-name').textContent = `已附带图片 (${file.name || '截图'})`;
+    $('pet-img-chip')?.classList.remove('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+function bindPetEvents() {
+  const fab = $('pet-fab');
+  const drawer = $('pet-drawer');
+  if (!fab || !drawer) return;
+
+  // 眼球轻轻跟随鼠标
+  document.addEventListener('mousemove', (e) => {
+    const eyes = $('pet-eyes');
+    if (!eyes) return;
+    const rect = fab.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = Math.max(-2.6, Math.min(2.6, (e.clientX - cx) / 140));
+    const dy = Math.max(-2.2, Math.min(2.2, (e.clientY - cy) / 140));
+    eyes.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+  });
+
+  const toggleDrawer = (forceOpen) => {
+    const willOpen = typeof forceOpen === 'boolean' ? forceOpen : drawer.classList.contains('hidden');
+    drawer.classList.toggle('hidden', !willOpen);
+    if (willOpen) {
+      $('pet-toast')?.classList.add('hidden');
+      $('pet-input')?.focus();
+    } else {
+      setPetMood('happy', 900);
+    }
+  };
+
+  fab.addEventListener('click', () => {
+    toggleDrawer();
+  });
+
+  $('btn-pet-close')?.addEventListener('click', () => toggleDrawer(false));
+
+  // 快捷键 '/' 唤起宠物管家
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      e.preventDefault();
+      toggleDrawer(true);
+    } else if (e.key === 'Escape' && !drawer.classList.contains('hidden')) {
+      toggleDrawer(false);
+    }
+  });
+
+  $('pet-file-input')?.addEventListener('change', (e) => {
+    attachPetImageFile(e.target.files?.[0]);
+  });
+
+  $('pet-input')?.addEventListener('paste', (e) => {
+    const item = Array.from(e.clipboardData?.items || []).find((it) => it.type.startsWith('image/'));
+    if (item) attachPetImageFile(item.getAsFile());
+  });
+
+  $('btn-pet-clear-img')?.addEventListener('click', clearPetImage);
+
+  $('pet-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('pet-input');
+    const message = input.value.trim();
+    if (!message && !petState.imageBase64) return;
+
+    appendPetMsg('user', message || '[已发送图片]');
+    input.value = '';
+    const imgData = petState.imageBase64;
+    const imgMime = petState.mimeType;
+    clearPetImage();
+    renderPetPreview([]);
+    setPetMood('thinking');
+
+    try {
+      const res = await apiFetch('/api/butler/chat', {
+        method: 'POST',
+        body: JSON.stringify({ message, imageBase64: imgData, mimeType: imgMime })
+      });
+      appendPetMsg('bot', res.reply || '收到啦～');
+      renderPetPreview(res.actions || []);
+      setPetMood(res.mood || 'happy', 2200);
+    } catch (err) {
+      appendPetMsg('bot', `哎呀出错了：${err.message}`);
+      setPetMood('warn', 2500);
+    }
+  });
+
+  $('btn-pet-confirm')?.addEventListener('click', async () => {
+    if (petState.pendingActions.length === 0) return;
+    const actions = [...petState.pendingActions];
+    renderPetPreview([]);
+    try {
+      const res = await apiFetch('/api/butler/execute', {
+        method: 'POST',
+        body: JSON.stringify({ actions })
+      });
+      appendPetMsg('bot', `已帮你写入 ${res.created?.length || 0} 项，首页实时更新啦！`);
+      setPetMood('happy', 2600);
+    } catch (err) {
+      appendPetMsg('bot', `执行失败：${err.message}`);
+      setPetMood('warn', 2400);
+    }
+  });
+
+  $('btn-pet-cancel')?.addEventListener('click', () => {
+    renderPetPreview([]);
+    appendPetMsg('bot', '好哒，已取消操作。');
+  });
+}
+
 async function init() {
   applyTheme(state.theme);
   bindEvents();
+  bindPetEvents();
   updateClockAndGreeting();
   setInterval(updateClockAndGreeting, 1000);
   state.bootstrap = await apiFetch('/api/bootstrap');

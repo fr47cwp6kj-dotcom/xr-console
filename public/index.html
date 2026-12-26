@@ -512,6 +512,69 @@
     </div>
   </div>
 
+  <!-- 右下角 Apple 极简 AI 宠物管家 -->
+  <div id="pet-dock" class="pet-dock" data-mood="calm">
+    <div id="pet-toast" class="pet-toast hidden"></div>
+
+    <div id="pet-drawer" class="pet-drawer hidden" role="dialog" aria-label="AI 宠物管家">
+      <div class="pet-drawer-head">
+        <div class="pet-drawer-title">
+          <span class="pet-mini-dot"></span>
+          <span>AI 管家</span>
+        </div>
+        <button id="btn-pet-close" class="text-action" type="button">收起</button>
+      </div>
+
+      <div id="pet-messages" class="pet-messages">
+        <div class="pet-msg bot">嗨！直接跟我说要记什么日程、待办或灵感，也可以丢截图或问我当前状态～</div>
+      </div>
+
+      <div id="pet-preview" class="pet-preview hidden">
+        <div id="pet-preview-list" class="pet-preview-list"></div>
+        <div class="pet-preview-foot">
+          <button id="btn-pet-confirm" type="button" class="pill-btn pill-accent">确认执行</button>
+          <button id="btn-pet-cancel" type="button" class="pill-btn">取消</button>
+        </div>
+      </div>
+
+      <div id="pet-img-chip" class="pet-img-chip hidden">
+        <span id="pet-img-name">已附带截图</span>
+        <button id="btn-pet-clear-img" type="button" class="del-btn">×</button>
+      </div>
+
+      <form id="pet-form" class="pet-form">
+        <label class="pet-img-btn" title="上传截图">
+          <input id="pet-file-input" type="file" accept="image/*" hidden>
+          <span>图</span>
+        </label>
+        <input id="pet-input" type="text" maxlength="240" placeholder="明天下午3点开会 / 今天状态怎么样…" autocomplete="off">
+        <button id="btn-pet-send" type="submit" class="pill-btn pill-accent">发送</button>
+      </form>
+    </div>
+
+    <button id="pet-fab" class="pet-fab" type="button" title="点击唤醒 AI 宠物管家（快捷键 /）" aria-label="AI 宠物管家">
+      <svg class="pet-svg" viewBox="0 0 64 64" fill="none">
+        <defs>
+          <radialGradient id="petOrbGrad" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="var(--pet-highlight)"/>
+            <stop offset="55%" stop-color="var(--pet-body)"/>
+            <stop offset="100%" stop-color="var(--pet-shade)"/>
+          </radialGradient>
+        </defs>
+        <circle class="pet-aura" cx="32" cy="32" r="29"/>
+        <circle class="pet-body" cx="32" cy="32" r="24" fill="url(#petOrbGrad)"/>
+        <g id="pet-eyes" class="pet-eyes">
+          <ellipse class="pet-eye" cx="24" cy="31" rx="2.6" ry="3.4"/>
+          <ellipse class="pet-eye" cx="40" cy="31" rx="2.6" ry="3.4"/>
+        </g>
+        <g class="pet-eyes-happy">
+          <path d="M20.5 32 Q24 27 27.5 32" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <path d="M36.5 32 Q40 27 43.5 32" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        </g>
+      </svg>
+    </button>
+  </div>
+
   <script type="module" src="/app.js"></script>
 </body>
 </html>
