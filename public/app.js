@@ -564,8 +564,11 @@ function renderSettingsForm() {
   $('set-comfy-url').value = s.probes?.comfyuiUrl || '';
   $('set-scan-dirs').value = (s.scanDirs || []).join(', ');
   $('set-gemini-oauth-path').value = s.geminiOauthPath || '~/.gemini/oauth_creds.json';
+  if ($('set-llm-url')) $('set-llm-url').value = s.llm?.baseUrl || 'https://api.deepseek.com';
+  if ($('set-llm-model')) $('set-llm-model').value = s.llm?.model || 'deepseek-chat';
   $('syno-pwd-hint').textContent = state.bootstrap.hasSynologyPassword ? '(已保存)' : '(未设置)';
   $('gemini-key-hint').textContent = state.bootstrap.hasGeminiApiKey ? '(已保存)' : '(未设置)';
+  if ($('llm-key-hint')) $('llm-key-hint').textContent = state.bootstrap.hasLlmApiKey ? '(已保存)' : '(未设置)';
 }
 
 function renderAll() {
@@ -613,6 +616,7 @@ function connectSse() {
     if (d.settings) state.bootstrap.settings = d.settings;
     if (typeof d.hasGeminiApiKey === 'boolean') state.bootstrap.hasGeminiApiKey = d.hasGeminiApiKey;
     if (typeof d.hasSynologyPassword === 'boolean') state.bootstrap.hasSynologyPassword = d.hasSynologyPassword;
+    if (typeof d.hasLlmApiKey === 'boolean') state.bootstrap.hasLlmApiKey = d.hasLlmApiKey;
     renderSettingsForm();
   });
   es.onerror = () => { dot.className = 'status-dot error'; };
@@ -854,7 +858,13 @@ function bindEvents() {
   $('btn-clear-gemini-key').addEventListener('click', async () => {
     await apiFetch('/api/settings', { method: 'POST', body: JSON.stringify({ clearGeminiApiKey: true }) });
     $('set-gemini-key').value = '';
-    $('settings-save-msg').textContent = 'Key 已清除';
+    $('settings-save-msg').textContent = 'Gemini Key 已清除';
+  });
+
+  $('btn-clear-llm-key')?.addEventListener('click', async () => {
+    await apiFetch('/api/settings', { method: 'POST', body: JSON.stringify({ clearLlmApiKey: true }) });
+    $('set-llm-key').value = '';
+    $('settings-save-msg').textContent = 'DeepSeek Key 已清除';
   });
 
   $('settings-form').addEventListener('submit', async (e) => {
@@ -872,14 +882,20 @@ function bindEvents() {
         ollamaUrl: $('set-ollama-url').value.trim(),
         comfyuiUrl: $('set-comfy-url').value.trim(),
         scanDirs,
-        geminiOauthPath: $('set-gemini-oauth-path').value.trim()
+        geminiOauthPath: $('set-gemini-oauth-path').value.trim(),
+        llm: {
+          baseUrl: $('set-llm-url')?.value.trim() || 'https://api.deepseek.com',
+          model: $('set-llm-model')?.value.trim() || 'deepseek-chat'
+        }
       };
       if ($('set-syno-pwd').value) payload.synologyPassword = $('set-syno-pwd').value;
       if ($('set-gemini-key').value.trim()) payload.geminiApiKey = $('set-gemini-key').value.trim();
+      if ($('set-llm-key')?.value.trim()) payload.llmApiKey = $('set-llm-key').value.trim();
 
       await apiFetch('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
       $('set-syno-pwd').value = '';
       $('set-gemini-key').value = '';
+      if ($('set-llm-key')) $('set-llm-key').value = '';
       msg.className = 'test-msg ok'; msg.textContent = '已保存';
     } catch (err) {
       msg.className = 'test-msg err'; msg.textContent = err.message;

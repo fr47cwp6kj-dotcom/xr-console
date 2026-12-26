@@ -292,10 +292,24 @@
           </div>
 
           <div class="glass-card form-stack">
-            <div class="card-heading">AI 密钥与探针</div>
+            <div class="card-heading">AI 大脑密钥与探针</div>
+            <div class="field-row">
+              <label class="field">
+                <span>DeepSeek / OpenAI 接口地址</span>
+                <input id="set-llm-url" type="text" placeholder="https://api.deepseek.com">
+              </label>
+              <label class="field">
+                <span>模型名</span>
+                <input id="set-llm-model" type="text" placeholder="deepseek-chat">
+              </label>
+            </div>
+            <label class="field">
+              <span>DeepSeek / OpenAI API Key <em id="llm-key-hint"></em></span>
+              <input id="set-llm-key" type="password" placeholder="留空保持不变（仅存本机 0600 文件）">
+            </label>
             <label class="field">
               <span>GEMINI_API_KEY <em id="gemini-key-hint"></em></span>
-              <input id="set-gemini-key" type="password" placeholder="用于截图识别与状态研判">
+              <input id="set-gemini-key" type="password" placeholder="用于截图识别与多模态研判（可选）">
             </label>
             <label class="field">
               <span>Gemini OAuth 凭据路径</span>
@@ -317,7 +331,8 @@
             </label>
             <div class="action-row">
               <button type="submit" class="pill-btn pill-accent">保存设置</button>
-              <button id="btn-clear-gemini-key" type="button" class="pill-btn">清除 Key</button>
+              <button id="btn-clear-llm-key" type="button" class="pill-btn">清除 DeepSeek Key</button>
+              <button id="btn-clear-gemini-key" type="button" class="pill-btn">清除 Gemini Key</button>
               <span id="settings-save-msg" class="test-msg"></span>
             </div>
           </div>
