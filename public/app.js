@@ -957,10 +957,14 @@ function renderPetPreview(actions) {
     add_bookmark: '网址'
   };
   list.innerHTML = petState.pendingActions.map((a) => {
-    const desc = a.type === 'add_event'
-      ? `${a.title} (${a.date}${a.time ? ` ${a.time}` : ''})`
-      : (a.type === 'add_bookmark' ? `${a.title} · ${a.url}` : a.text);
-    return `<div class="pet-preview-item"><span class="subtle-badge accent">${typeLabel[a.type] || '事项'}</span><span>${escapeHtml(desc)}</span></div>`;
+    const isMac = a.type.startsWith('mac_');
+    const tagTxt = a.danger ? '高危操控' : (isMac ? '操控 Mac' : (typeLabel[a.type] || '事项'));
+    const tagCls = a.danger ? 'subtle-badge orange' : 'subtle-badge accent';
+    const desc = a.label
+      || (a.type === 'add_event'
+        ? `${a.title} (${a.date}${a.time ? ` ${a.time}` : ''})`
+        : (a.type === 'add_bookmark' ? `${a.title} · ${a.url}` : a.text));
+    return `<div class="pet-preview-item"><span class="${tagCls}">${tagTxt}</span><span>${escapeHtml(desc)}</span></div>`;
   }).join('');
   wrap.classList.remove('hidden');
 }
@@ -1076,8 +1080,9 @@ function bindPetEvents() {
         method: 'POST',
         body: JSON.stringify({ actions })
       });
-      appendPetMsg('bot', `已帮你写入 ${res.created?.length || 0} 项，首页实时更新啦！`);
-      setPetMood('happy', 2600);
+      const details = (res.created || []).map((c) => c.label).join('；');
+      appendPetMsg('bot', details ? `执行完成：${details}` : `已执行 ${res.created?.length || 0} 项！`);
+      setPetMood((res.created || []).some((c) => c.type === 'mac_error') ? 'warn' : 'happy', 2600);
     } catch (err) {
       appendPetMsg('bot', `执行失败：${err.message}`);
       setPetMood('warn', 2400);

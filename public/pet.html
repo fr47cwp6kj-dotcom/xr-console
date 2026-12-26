@@ -199,7 +199,7 @@
     </div>
 
     <div id="msgs" class="msgs">
-      <div class="msg bot">嗨！直接说要记什么日程、待办或灵感，也可以问我“今天状态怎么样”～</div>
+      <div class="msg bot">嗨！我既能记日程待办，也能直接帮你操控这台 Mac（如“打开音乐”、“音量调到40”、“看看开着哪些窗口”、“点击「播放」”）～</div>
     </div>
 
     <div id="preview" class="preview hidden">
@@ -248,10 +248,14 @@
       if (!pendingActions.length) { $('preview').classList.add('hidden'); return; }
       const map = { add_todo: '待办', add_event: '日程', add_idea: '灵感', add_bookmark: '网址' };
       $('preview-list').innerHTML = pendingActions.map((a) => {
-        const desc = a.type === 'add_event'
-          ? `${a.title} (${a.date}${a.time ? ' ' + a.time : ''})`
-          : (a.type === 'add_bookmark' ? `${a.title} · ${a.url}` : a.text);
-        return `<div class="preview-item"><span class="badge">${map[a.type] || '事项'}</span><span>${desc.replace(/</g, '&lt;')}</span></div>`;
+        const isMac = a.type.startsWith('mac_');
+        const badgeTxt = a.danger ? '高危操控' : (isMac ? '操控 Mac' : (map[a.type] || '事项'));
+        const badgeStyle = a.danger ? 'background:rgba(255,69,58,0.16);color:var(--red);' : '';
+        const desc = a.label
+          || (a.type === 'add_event'
+            ? `${a.title} (${a.date}${a.time ? ' ' + a.time : ''})`
+            : (a.type === 'add_bookmark' ? `${a.title} · ${a.url}` : a.text));
+        return `<div class="preview-item"><span class="badge" style="${badgeStyle}">${badgeTxt}</span><span>${String(desc || '').replace(/</g, '&lt;')}</span></div>`;
       }).join('');
       $('preview').classList.remove('hidden');
     }
@@ -324,8 +328,9 @@
           body: JSON.stringify({ actions })
         });
         const data = await res.json();
-        appendMsg('bot', `已写入 ${data.created?.length || 0} 项，工作台已同步！`);
-        notifyNativeMood('happy');
+        const details = (data.created || []).map((c) => c.label).join('；');
+        appendMsg('bot', details ? `执行完成：${details}` : `已执行 ${data.created?.length || 0} 项！`);
+        notifyNativeMood((data.created || []).some((c) => c.type === 'mac_error') ? 'warn' : 'happy');
       } catch (err) {
         appendMsg('bot', '执行失败：' + err.message);
         notifyNativeMood('warn');
