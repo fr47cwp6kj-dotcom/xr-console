@@ -228,8 +228,14 @@
   <script>
     const $ = (id) => document.getElementById(id);
     let pendingActions = [];
+    let chatHistory = [];
     let imageBase64 = '';
     let mimeType = '';
+
+    function pushHistory(role, content) {
+      chatHistory.push({ role, content: String(content || '').slice(0, 400) });
+      if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
+    }
 
     function notifyNativeMood(mood) {
       try { window.webkit?.messageHandlers?.petMood?.postMessage(mood); } catch {}
@@ -306,10 +312,13 @@
         const res = await fetch('/api/butler/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message, imageBase64: img, mimeType: mime })
+          body: JSON.stringify({ message, history: chatHistory, imageBase64: img, mimeType: mime })
         });
         const data = await res.json();
-        appendMsg('bot', data.reply || '收到啦～');
+        const reply = data.reply || '收到啦～';
+        pushHistory('user', message || '[已发送图片]');
+        pushHistory('assistant', reply);
+        appendMsg('bot', reply);
         renderPreview(data.actions || []);
         notifyNativeMood(data.mood || 'happy');
       } catch (err) {
@@ -329,7 +338,9 @@
         });
         const data = await res.json();
         const details = (data.created || []).map((c) => c.label).join('；');
-        appendMsg('bot', details ? `执行完成：${details}` : `已执行 ${data.created?.length || 0} 项！`);
+        const execText = details ? `执行完成：${details}` : `已执行 ${data.created?.length || 0} 项！`;
+        pushHistory('assistant', execText);
+        appendMsg('bot', execText);
         notifyNativeMood((data.created || []).some((c) => c.type === 'mac_error') ? 'warn' : 'happy');
       } catch (err) {
         appendMsg('bot', '执行失败：' + err.message);

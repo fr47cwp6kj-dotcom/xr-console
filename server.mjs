@@ -249,6 +249,7 @@ async function main() {
         const body = await readJsonBody(req, MAX_JSON_BODY);
         const result = await askButler({
           message: body.message || '',
+          history: Array.isArray(body.history) ? body.history : [],
           imageBase64: body.imageBase64 || '',
           mimeType: body.mimeType || 'image/png',
           store,

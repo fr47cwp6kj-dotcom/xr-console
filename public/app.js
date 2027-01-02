@@ -905,12 +905,18 @@ function bindEvents() {
 
 const petState = {
   pendingActions: [],
+  history: [],
   imageBase64: '',
   mimeType: '',
   moodTimer: null,
   toastTimer: null,
   ambientWarn: false
 };
+
+function pushPetHistory(role, content) {
+  petState.history.push({ role, content: String(content || '').slice(0, 400) });
+  if (petState.history.length > 10) petState.history = petState.history.slice(-10);
+}
 
 function setPetMood(mood, durationMs = 0) {
   const dock = $('pet-dock');
@@ -1076,9 +1082,12 @@ function bindPetEvents() {
     try {
       const res = await apiFetch('/api/butler/chat', {
         method: 'POST',
-        body: JSON.stringify({ message, imageBase64: imgData, mimeType: imgMime })
+        body: JSON.stringify({ message, history: petState.history, imageBase64: imgData, mimeType: imgMime })
       });
-      appendPetMsg('bot', res.reply || '收到啦～');
+      const reply = res.reply || '收到啦～';
+      pushPetHistory('user', message || '[已发送图片]');
+      pushPetHistory('assistant', reply);
+      appendPetMsg('bot', reply);
       renderPetPreview(res.actions || []);
       setPetMood(res.mood || 'happy', 2200);
     } catch (err) {
@@ -1097,7 +1106,9 @@ function bindPetEvents() {
         body: JSON.stringify({ actions })
       });
       const details = (res.created || []).map((c) => c.label).join('；');
-      appendPetMsg('bot', details ? `执行完成：${details}` : `已执行 ${res.created?.length || 0} 项！`);
+      const execText = details ? `执行完成：${details}` : `已执行 ${res.created?.length || 0} 项！`;
+      pushPetHistory('assistant', execText);
+      appendPetMsg('bot', execText);
       setPetMood((res.created || []).some((c) => c.type === 'mac_error') ? 'warn' : 'happy', 2600);
     } catch (err) {
       appendPetMsg('bot', `执行失败：${err.message}`);
