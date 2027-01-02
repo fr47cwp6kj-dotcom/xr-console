@@ -345,6 +345,9 @@
     $('btn-confirm').addEventListener('click', async () => {
       const actions = [...pendingActions];
       renderPreview([]);
+      if (actions.some((a) => a.type && a.type.startsWith('mac_'))) {
+        try { window.webkit?.messageHandlers?.closePopover?.postMessage('close'); } catch {}
+      }
       try {
         const res = await fetch('/api/butler/execute', {
           method: 'POST',

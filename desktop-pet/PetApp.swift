@@ -172,6 +172,7 @@ final class PetOrbView: NSView {
 final class ButlerPopoverController: NSViewController, WKScriptMessageHandler, WKNavigationDelegate {
     var onMoodChange: ((PetMood) -> Void)?
     var onOpenWeb: (() -> Void)?
+    var onClosePopover: (() -> Void)?
     private var webView: WKWebView!
     private var isLoaded: Bool = false
 
@@ -184,6 +185,7 @@ final class ButlerPopoverController: NSViewController, WKScriptMessageHandler, W
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "petMood")
         config.userContentController.add(self, name: "openWeb")
+        config.userContentController.add(self, name: "closePopover")
 
         webView = WKWebView(frame: effect.bounds, configuration: config)
         webView.autoresizingMask = [.width, .height]
@@ -236,6 +238,8 @@ final class ButlerPopoverController: NSViewController, WKScriptMessageHandler, W
             onMoodChange?(m)
         } else if message.name == "openWeb" {
             onOpenWeb?()
+        } else if message.name == "closePopover" {
+            onClosePopover?()
         }
     }
 }
@@ -318,6 +322,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         popoverVC.onOpenWeb = { [weak self] in
             self?.openFullWorkbench()
+        }
+        popoverVC.onClosePopover = { [weak self] in
+            self?.popover.performClose(nil)
         }
 
         popover = NSPopover()
