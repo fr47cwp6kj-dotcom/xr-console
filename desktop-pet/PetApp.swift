@@ -201,6 +201,12 @@ final class ButlerPopoverController: NSViewController, WKScriptMessageHandler, W
         }
     }
 
+    func focusInput() {
+        view.window?.makeKeyAndOrderFront(nil)
+        view.window?.makeFirstResponder(webView)
+        webView.evaluateJavaScript("document.getElementById('input')?.focus()", completionHandler: nil)
+    }
+
     func reloadChat() {
         isLoaded = false
         if let url = URL(string: "\(CONSOLE_BASE_URL)/pet.html?v=\(Int(Date().timeIntervalSince1970))") {
@@ -211,6 +217,7 @@ final class ButlerPopoverController: NSViewController, WKScriptMessageHandler, W
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isLoaded = true
+        focusInput()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -244,10 +251,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var ambientWarn: Bool = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupMainMenu()
         setupPetWindow()
         setupPopover()
         setupStatusBar()
         startPollingStatus()
+    }
+
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "退出 AI管家宠物", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenuItem.submenu = appMenu
+
+        let editMenuItem = NSMenuItem()
+        mainMenu.addItem(editMenuItem)
+        let editMenu = NSMenu(title: "编辑")
+        editMenu.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenuItem.submenu = editMenu
+
+        NSApp.mainMenu = mainMenu
     }
 
     private func defaultBottomRightOrigin() -> NSPoint {
@@ -328,6 +359,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: orbView.bounds, of: orbView, preferredEdge: .maxY)
             popoverVC.ensureLoaded()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                self?.popoverVC.focusInput()
+            }
         }
     }
 
@@ -383,7 +417,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let quotas = json["quotas"] as? [[String: Any]] {
                 for q in quotas {
-                    if let pct = q["remainingPct"] as? Int, pct <= 15 {
+                    var pct: Int? = q["remainingPct"] as? Int
+                    if let wins = q["windows"] as? [[String: Any]] {
+                        let fiveH = wins.compactMap { w -> Int? in
+                            guard let lbl = w["label"] as? String,
+                                  let p = w["remainingPct"] as? Int,
+                                  lbl.contains("5") || lbl.contains("当前用量") || lbl.contains("主额度") else { return nil }
+                            return p
+                        }
+                        if let m = fiveH.min() { pct = m }
+                    }
+                    if let p = pct, p <= 15 {
                         warn = true
                     }
                 }

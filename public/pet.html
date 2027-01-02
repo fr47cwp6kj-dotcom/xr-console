@@ -195,7 +195,10 @@
   <div class="wrap">
     <div class="head">
       <div class="title"><span class="dot"></span><span>桌面 AI 管家</span></div>
-      <a class="open-web" href="http://127.0.0.1:3847" target="_blank" id="btn-open-web">完整工作台 ↗</a>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="open-web" type="button" id="btn-clear-chat" style="color:var(--sub);">清空</button>
+        <a class="open-web" href="http://127.0.0.1:3847" target="_blank" id="btn-open-web">完整工作台 ↗</a>
+      </div>
     </div>
 
     <div id="msgs" class="msgs">
@@ -298,8 +301,20 @@
       }
     });
 
+    let isComposing = false;
+    $('input').addEventListener('compositionstart', () => { isComposing = true; });
+    $('input').addEventListener('compositionend', () => { isComposing = false; });
+
+    $('btn-clear-chat').addEventListener('click', () => {
+      chatHistory = [];
+      renderPreview([]);
+      $('msgs').innerHTML = '<div class="msg bot">已清空对话，随时告诉我你想做什么～</div>';
+      $('input').focus();
+    });
+
     $('form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isComposing) return;
       const message = $('input').value.trim();
       if (!message && !imageBase64) return;
       appendMsg('user', message || '[已发送图片]');
